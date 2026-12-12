@@ -1,4 +1,4 @@
-from ...common.enum import DanmakuType, SubtitleType, CoverType, MetadataType, VideoContainer, OriginalFileType, DanmakuSuffixMode
+from ...common.enum import DanmakuType, SubtitleType, CoverType, MetadataType, VideoContainer, OriginalFileType, DanmakuSuffixMode, DelogoPosition
 from ...common.config import config
 
 from qfluentwidgets import ConfigItem
@@ -39,6 +39,17 @@ _OPTION_SPEC = {
     # keep_original_files 早就固化在 DownloadInfo 里了，唯独它一直是在合并阶段
     # 才去读全局状态，放在这里是为了沿用「缺失即回落全局设置」的兼容处理
     "keep_original_files_type": OriginalFileType,
+
+    # 去水印选项，与 config 上的同名 ConfigItem 一一对应
+    "delogo_enabled": None,
+    "delogo_position": DelogoPosition,
+    "delogo_width": None,
+    "delogo_height": None,
+    "delogo_offset_x": None,
+    "delogo_offset_y": None,
+    "delogo_custom_x": None,
+    "delogo_custom_y": None,
+    "delogo_crf": None,
 }
 
 def pick_option(options: dict, key: str, fallback):

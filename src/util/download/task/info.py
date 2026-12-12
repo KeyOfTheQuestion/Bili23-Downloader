@@ -186,6 +186,17 @@ class OptionsInfo(InfoBase):
 
     keep_original_files_type: int = None
 
+    # 去水印选项快照，默认 None 表示旧任务回落全局设置
+    delogo_enabled: bool = None
+    delogo_position: str = None
+    delogo_width: int = None
+    delogo_height: int = None
+    delogo_offset_x: int = None
+    delogo_offset_y: int = None
+    delogo_custom_x: int = None
+    delogo_custom_y: int = None
+    delogo_crf: int = None
+
 @dataclass
 class NamingInfo(InfoBase):
     """

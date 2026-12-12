@@ -1,5 +1,9 @@
-from typing import List
+from typing import List, Optional, Tuple
 from pathlib import Path
+import re
+import subprocess
+
+from ..common.enum import DelogoPosition
 
 # 独立音频流扩展名 → 重封装时使用的输出封装器
 #
@@ -29,6 +33,73 @@ COVER_ATTACHMENT_MIMETYPES = {
     "webp": "image/webp",
     "avif": "image/avif",
 }
+
+# delogo 只接受整数像素坐标，不支持 iw/ih 表达式（实测会报
+# "Error when parsing the expression"），因此四角定位必须先拿到视频分辨率。
+# 项目随包只带 ffmpeg、不带 ffprobe，所以这里用 `ffmpeg -i` 解析 stderr 里的
+# "Video: ..., 1920x1080" —— 该信息在输入探测阶段就会打印，不需要解码完整视频。
+_VIDEO_SIZE_PATTERN = re.compile(r"Video:.*?(?P<width>\d{2,5})x(?P<height>\d{2,5})[,\s]")
+
+
+def probe_video_size(video_path: str, cwd: Path = None, ffmpeg: str = "ffmpeg") -> Optional[Tuple[int, int]]:
+    """
+    探测视频分辨率，返回 (宽, 高)；失败返回 None。
+
+    delogo 坐标依赖绝对像素，四角定位必须先知道画面尺寸。这里不引入 ffprobe
+    依赖（附带版没有打包它），改为读 ffmpeg 探测输入时打印的流信息。
+    """
+    try:
+        result = subprocess.run(
+            [ffmpeg, "-hide_banner", "-i", video_path],
+            cwd = cwd,
+            stdout = subprocess.DEVNULL,
+            stderr = subprocess.PIPE,
+            text = True,
+            encoding = "utf-8",
+            errors = "replace",
+            timeout = 30,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+    # ffmpeg 找不到输入时返回码非 0，但流信息仍写在 stderr 里，故不检查 returncode
+    for line in result.stderr.splitlines():
+        if "Video:" not in line:
+            continue
+
+        match = _VIDEO_SIZE_PATTERN.search(line)
+
+        if match:
+            return int(match.group("width")), int(match.group("height"))
+
+    return None
+
+
+def resolve_delogo_box(position: DelogoPosition, width: int, height: int,
+                       offset_x: int, offset_y: int, custom_x: int, custom_y: int,
+                       video_size: Tuple[int, int]) -> Optional[Tuple[int, int, int, int]]:
+    """
+    按位置预设与视频分辨率算出 delogo 的 (x, y, w, h)。
+
+    四角用「距边缘偏移 + 框宽高」定位；custom 直接用用户给的绝对坐标。
+    探测不到分辨率时四角定位返回 None（由调用方决定降级），custom 不受影响。
+    """
+    if position == DelogoPosition.CUSTOM:
+        return custom_x, custom_y, width, height
+
+    if video_size is None:
+        return None
+
+    vw, vh = video_size
+    x = offset_x if position in (DelogoPosition.TOP_LEFT, DelogoPosition.BOTTOM_LEFT) else vw - width - offset_x
+    y = offset_y if position in (DelogoPosition.TOP_LEFT, DelogoPosition.TOP_RIGHT) else vh - height - offset_y
+
+    # 框不能越出画面，否则 ffmpeg 会裁掉它，实际抹除区域与预期不符
+    x = max(0, min(x, vw - width))
+    y = max(0, min(y, vh - height))
+
+    return x, y, width, height
+
 
 def is_matroska(output_path: str):
     return Path(output_path).suffix.lower() == ".mkv"
@@ -64,6 +135,28 @@ class FFmpegCommand:
         # MKV 走的是 BlockAdditionMapping，本就不受此限制，加上该参数也没有副作用，
         # 因此所有封装流程统一带上，避免按容器分支
         return self.add_param("-strict", "unofficial")
+
+    def add_delogo(self, box: Tuple[int, int, int, int], crf: int = 23, preset: str = "veryfast"):
+        """
+        叠加 delogo 滤镜并重编码视频流。
+
+        delogo 是视频滤镜，无法作用于 -c:v copy 的流拷贝，因此开启去水印时
+        视频必须重编码（音频仍走 copy）。滤镜参数都是算好的整数像素，不涉及
+        用户输入的任意字符串，无需转义。
+
+        编码参数放在 map 之后、输出之前；-c:a copy 由调用方单独给出，不受影响。
+        """
+        x, y, w, h = box
+        vf = f"delogo=x={x}:y={y}:w={w}:h={h}"
+
+        # 用 stream-specific 的 :0，避免嵌入封面时滤镜/编码作用到封面的 attached_pic 流（v:1）
+        return (
+            self
+            .add_param("-filter:v:0", vf)
+            .add_param("-c:v:0", "libx264")
+            .add_param("-preset", preset)
+            .add_param("-crf", str(crf))
+        )
 
     def map_streams(self, *maps: str):
         for map_param in maps:
@@ -172,19 +265,26 @@ class FFmpegCommand:
         return command
     
     @classmethod
-    def merge_video_audio(cls, video_path: str, audio_path: str, output_path: str, cover_path: str = None, chapter_path: str = None, subtitle_list: List[dict] = None, hevc: bool = False):
+    def merge_video_audio(cls, video_path: str, audio_path: str, output_path: str, cover_path: str = None, chapter_path: str = None, subtitle_list: List[dict] = None, hevc: bool = False, delogo_box: Tuple[int, int, int, int] = None, delogo_crf: int = 23, delogo_preset: str = "veryfast"):
         matroska = is_matroska(output_path)
 
         command = (
             cls()
             .add_input(video_path)
             .add_input(audio_path)
-            .add_param("-c:v", "copy")
             .add_param("-c:a", "copy")
             .allow_unofficial()
         )
 
-        if matroska and hevc:
+        # 去水印必须重编码视频流；否则沿用流拷贝
+        if delogo_box:
+            command.add_delogo(delogo_box, crf = delogo_crf, preset = delogo_preset)
+        else:
+            command.add_param("-c:v", "copy")
+
+        # delogo 走 libx264（8-bit H.264），HEVC/HDR 的 dvh1 标签不再适用，
+        # 带上反而会报 "Tag dvh1 incompatible"，因此仅流拷贝路径保留标签重写
+        if matroska and hevc and not delogo_box:
             command.tag_hevc_for_matroska()
 
         if cover_path:
@@ -204,14 +304,18 @@ class FFmpegCommand:
         return command.add_output(output_path)
 
     @classmethod
-    def merge_video_parts(cls, lists_path: str, output_path: str, cover_path: str = None, chapter_path: str = None, subtitle_list: List[dict] = None):
+    def merge_video_parts(cls, lists_path: str, output_path: str, cover_path: str = None, chapter_path: str = None, subtitle_list: List[dict] = None, delogo_box: Tuple[int, int, int, int] = None, delogo_crf: int = 23, delogo_preset: str = "veryfast"):
         command = (
             cls()
             .add_input(lists_path, "-f", "concat", "-safe", "0")
-            .add_param("-c:v", "copy")
             .add_param("-c:a", "copy")
             .allow_unofficial()
         )
+
+        if delogo_box:
+            command.add_delogo(delogo_box, crf = delogo_crf, preset = delogo_preset)
+        else:
+            command.add_param("-c:v", "copy")
 
         if cover_path:
             # 音频用可选映射（0:a?），避免显式 -map 之后音轨被丢弃，同时兼容没有音轨的分片

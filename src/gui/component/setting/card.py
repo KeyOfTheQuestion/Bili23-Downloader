@@ -13,7 +13,7 @@ from .widget import SettingSwitchButton, SettingComboBox, SettingSlider
 from ..widget.spinbox import SpinBox
 from ..widget.label import WarningLabel
 
-from util.common.enum import VideoContainer, ToastNotificationCategory, OriginalFileType, DanmakuSuffixMode
+from util.common.enum import VideoContainer, ToastNotificationCategory, OriginalFileType, DanmakuSuffixMode, DelogoPosition
 from util.common.config import config, isWin11
 from util.common.runtime import runtime
 from util.thread.pool import GlobalThreadPoolTask
@@ -718,6 +718,84 @@ class MediaOptionsCard(ExpandGroupSettingCard):
     @property
     def keep_original_files(self):
         return self.keep_original_files_switch.isChecked()
+
+class DelogoSettingCard(ExpandGroupSettingCard):
+    """
+    去水印设置。
+
+    在合并阶段用 ffmpeg delogo 滤镜抹掉固定在角落的 UP 主水印。delogo 无法作用于
+    流拷贝，开启后视频会重编码（音频仍 copy），因此这里明确提示代价，并只暴露
+    几个必要的数值参数。控件直接绑定 config：设置页改动立即生效，下载选项对话框
+    里改动同样写回 config，由 task/options.py 在生成任务时固化。
+    """
+
+    def __init__(self, parent = None):
+        super().__init__(ExtendedFluentIcon.OPTIONS, self.tr("Remove Watermark"), self.tr("Erase a fixed-corner watermark during merging (re-encodes video)"), parent)
+
+        self.enable_switch = SettingSwitchButton(config.delogo_enabled, parent = self)
+
+        self.position_choice = SettingComboBox(
+            config.delogo_position,
+            [
+                self.tr("Top left"), self.tr("Top right"),
+                self.tr("Bottom left"), self.tr("Bottom right"),
+                self.tr("Custom coordinates")
+            ],
+            parent = self
+        )
+
+        self.width_box = self._config_spinbox(config.delogo_width)
+        self.height_box = self._config_spinbox(config.delogo_height)
+        self.offset_x_box = self._config_spinbox(config.delogo_offset_x)
+        self.offset_y_box = self._config_spinbox(config.delogo_offset_y)
+        self.custom_x_box = self._config_spinbox(config.delogo_custom_x)
+        self.custom_y_box = self._config_spinbox(config.delogo_custom_y)
+        self.crf_box = self._config_spinbox(config.delogo_crf)
+
+        self.viewLayout.setContentsMargins(0, 0, 0, 0)
+        self.viewLayout.setSpacing(0)
+
+        self.enable_group = self.addGroup("", self.tr("Enable watermark removal"), "", self.enable_switch)
+        self.position_group = self.addGroup("", self.tr("Watermark Position"), "", self.position_choice)
+        self.width_group = self.addGroup("", self.tr("Region Width (px)"), "", self.width_box)
+        self.height_group = self.addGroup("", self.tr("Region Height (px)"), "", self.height_box)
+        self.offset_x_group = self.addGroup("", self.tr("Offset from Left/Right Edge (px)"), "", self.offset_x_box)
+        self.offset_y_group = self.addGroup("", self.tr("Offset from Top/Bottom Edge (px)"), "", self.offset_y_box)
+        self.custom_x_group = self.addGroup("", self.tr("Custom X (px, top-left corner)"), "", self.custom_x_box)
+        self.custom_y_group = self.addGroup("", self.tr("Custom Y (px, top-left corner)"), "", self.custom_y_box)
+        self.crf_group = self.addGroup("", self.tr("Encoding Quality (CRF)"), self.tr("Smaller is better quality but larger file; 18-28 recommended"), self.crf_box)
+
+        self.showHyperLinkLabel(self.tr("About Watermark Removal"))
+        self.hyper_label.clicked.connect(lambda: self.showGuideMessageBox(self.tr("Instructions"), Translator.DELOGO_GUIDE()))
+
+        self.connect_signals()
+        self.update_states()
+
+    def _config_spinbox(self, config_item):
+        box = SpinBox(ignore_wheel = True, parent = self)
+        box.setRange(*config_item.range)
+        box.setValue(qconfig.get(config_item))
+        box.valueChanged.connect(lambda value: qconfig.set(config_item, value))
+        return box
+
+    def connect_signals(self):
+        self.enable_switch.checkedChanged.connect(self.update_states)
+        self.position_choice.currentIndexChanged.connect(self.update_states)
+
+    def update_states(self):
+        enabled = self.enable_switch.isChecked()
+        custom = self.position_choice.currentData() == DelogoPosition.CUSTOM
+
+        for group in (self.position_group, self.width_group, self.height_group,
+                      self.offset_x_group, self.offset_y_group, self.crf_group):
+            group.setEnabled(enabled)
+
+        # 四角定位用边距，custom 用绝对坐标，两组互斥
+        for group in (self.offset_x_group, self.offset_y_group):
+            group.setEnabled(enabled and not custom)
+
+        for group in (self.custom_x_group, self.custom_y_group):
+            group.setEnabled(enabled and custom)
 
 class DownloadFormatCard(ExpandGroupSettingCard):
     def __init__(self, parent = None):

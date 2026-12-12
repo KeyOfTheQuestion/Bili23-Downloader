@@ -149,6 +149,14 @@ class VideoContainer(Enum):
     MP4 = "mp4"
     MKV = "mkv"
 
+class DelogoPosition(Enum):
+    # 去水印区域相对画面四角定位；custom 表示直接用给定的 x/y 绝对坐标
+    TOP_LEFT = "top_left"
+    TOP_RIGHT = "top_right"
+    BOTTOM_LEFT = "bottom_left"
+    BOTTOM_RIGHT = "bottom_right"
+    CUSTOM = "custom"
+
 class ParserType(Enum):
     VIDEO = "USER_UPLOADS"
     INTERACTIVE_VIDEO = "INTERACTIVE_VIDEO"

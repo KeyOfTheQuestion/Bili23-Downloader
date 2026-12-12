@@ -9,7 +9,7 @@ from .serializer import LanguageSerializer, ScalingSerializer, SecretSerializer
 from .enum import (
     Language, WhenClose, DanmakuType, SubtitleType, CoverType, MetadataType, ProxyMode, ProxyType, FFmpegSource,
     NumberingType, Scaling, FileConflictResolution, VideoContainer, AutoSelectMode, DuplicateDownloadResolution,
-    OriginalFileType, DanmakuSuffixMode
+    OriginalFileType, DanmakuSuffixMode, DelogoPosition
 )
 from ._json import loads, dumps_std
 from .runtime import runtime
@@ -408,6 +408,19 @@ class APPConfig(QConfig):
     merge_video_audio = ConfigItem("Download", "merge_video_audio", True, BoolValidator())
     keep_original_files = ConfigItem("Download", "keep_original_files", False, BoolValidator())
     keep_original_files_type = OptionsConfigItem("Download", "keep_original_files_type", OriginalFileType.BOTH, OptionsValidator(OriginalFileType), EnumSerializer(OriginalFileType))
+
+    # 去水印：在合并阶段用 ffmpeg delogo 滤镜抹掉固定在角落的 UP 主水印。
+    # delogo 无法作用于流拷贝，开启后视频会重编码（音轨仍 copy），体积和耗时都会增加。
+    # 只适合位置固定、背景简单的水印；动态/半透明大面积水印效果有限。
+    delogo_enabled = ConfigItem("Download", "delogo_enabled", False, BoolValidator())
+    delogo_position = OptionsConfigItem("Download", "delogo_position", DelogoPosition.TOP_LEFT, OptionsValidator(DelogoPosition), EnumSerializer(DelogoPosition))
+    delogo_width = RangeConfigItem("Download", "delogo_width", 190, RangeValidator(8, 2000))
+    delogo_height = RangeConfigItem("Download", "delogo_height", 55, RangeValidator(8, 2000))
+    delogo_offset_x = RangeConfigItem("Download", "delogo_offset_x", 15, RangeValidator(0, 2000))
+    delogo_offset_y = RangeConfigItem("Download", "delogo_offset_y", 20, RangeValidator(0, 2000))
+    delogo_custom_x = RangeConfigItem("Download", "delogo_custom_x", 0, RangeValidator(0, 10000))
+    delogo_custom_y = RangeConfigItem("Download", "delogo_custom_y", 0, RangeValidator(0, 10000))
+    delogo_crf = RangeConfigItem("Download", "delogo_crf", 23, RangeValidator(0, 51))
 
     # Additional
     download_danmaku = ConfigItem("Additional", "download_danmaku", False, BoolValidator())

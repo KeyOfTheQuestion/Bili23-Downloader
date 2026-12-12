@@ -4,7 +4,7 @@ from PySide6.QtCore import QTimer, Signal
 from qfluentwidgets import MessageBox
 
 from gui.dialog.download_options.card import MediaInfoCard
-from gui.component.setting import MediaOptionsCard
+from gui.component.setting import MediaOptionsCard, DelogoSettingCard
 from gui.component.widget.scroll import ScrollArea
 
 from util.parse.preview.info import PreviewerInfo
@@ -32,10 +32,12 @@ class MediaSettingsPage(ScrollArea):
     def init_UI(self):
         self.media_info_card = MediaInfoCard(self.options_dialog, parent = self)
         self.media_options_card = MediaOptionsCard(self.options_dialog, parent = self)
-        
+        self.delogo_setting_card = DelogoSettingCard(parent = self)
+
         main_layout = QVBoxLayout()
         main_layout.addWidget(self.media_info_card)
         main_layout.addWidget(self.media_options_card)
+        main_layout.addWidget(self.delogo_setting_card)
         main_layout.addStretch()
 
         self.setScrollLayout(main_layout)

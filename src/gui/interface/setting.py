@@ -11,7 +11,7 @@ from gui.component.setting import (
     PrioritySettingCard, DanmakuSettingCard, SubtitleSettingCard, CoverSettingCard, ChapterSettingCard, MetadataSettingCard, CDNSettingCard, ProxySettingCard,
     FFmpegSettingCard, NumberSettingCard, DownloadFormatCard, DownloadPathSettingCard, ParsingSettingCard, WindowBehaviorSettingCard,
     DownloadHandlingSettingCard, DownloadConcurrencySettingCard, PersonalizationCard, CheckUpdateSettingCard, OtherAdvancedSettingCard,
-    MCPSettingCard, MediaOptionsCard
+    MCPSettingCard, MediaOptionsCard, DelogoSettingCard
 )
 
 from util.common.data import video_quality_map, audio_quality_map, video_codec_map
@@ -62,6 +62,7 @@ class SettingInterface(ScrollArea):
         self.download_path_card = DownloadPathSettingCard(self.main_window, save = True, parent = self)
         self.download_currency_card = DownloadConcurrencySettingCard(self.main_window, parent = self)
         self.media_options_card = MediaOptionsCard(self.main_window, parent = self)
+        self.delogo_setting_card = DelogoSettingCard(self)
         self.priority_setting_card = PrioritySettingCard(self.main_window, parent = self)
         self.download_format_card = DownloadFormatCard(self)
 
@@ -109,6 +110,7 @@ class SettingInterface(ScrollArea):
         self.download_group.addSettingCard(self.download_path_card)
         self.download_group.addSettingCard(self.download_currency_card)
         self.download_group.addSettingCard(self.media_options_card)
+        self.download_group.addSettingCard(self.delogo_setting_card)
         self.download_group.addSettingCard(self.priority_setting_card)
         self.download_group.addSettingCard(self.download_format_card)
 

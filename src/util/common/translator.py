@@ -423,6 +423,16 @@ Videos on Bilibili typically store and transmit video and audio streams separate
 3. Keep original files: When enabled, the original video and audio stream files will be retained after merging. When disabled, the program will delete the original separated streams and keep only the merged complete video file.""")
 
     @staticmethod
+    def DELOGO_GUIDE():
+        return translate("DELOGO_GUIDE", """去水印在合并阶段用 FFmpeg 的 delogo 滤镜抹掉固定在画面角落的 UP 主水印或角标。
+
+注意事项：
+1. delogo 滤镜无法作用于流拷贝，开启后视频会被重编码（音频仍直接复制），因此耗时更长、文件可能变大。
+2. 只适合位置固定、背景简单的水印；背景越复杂，抹除处越容易留下模糊色块。动态飘动或半透明大面积水印效果有限。
+3. 位置选四角时，按「距边缘偏移 + 区域宽高」自动定位；程序会从视频中读取分辨率来换算坐标。选「自定义坐标」时，直接填写水印区域左上角的绝对像素坐标。
+4. 建议先用 --preview 之类的方式确认区域框住了水印。本功能针对 B 站下载场景，仅供个人非商业使用。""")
+
+    @staticmethod
     def NAMING_RULE_GUIDE():
         return translate("NAMING_RULE_GUIDE", """Build the folder structure and file name visually: each row is one folder level, and the last row is the file name.
 

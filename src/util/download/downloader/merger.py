@@ -10,8 +10,9 @@ from ..task.options import resolve
 
 from ...parse.additional.chapter import ChapterParser
 
-from ...ffmpeg.command import FFmpegCommand
+from ...ffmpeg.command import FFmpegCommand, probe_video_size, resolve_delogo_box
 from ...ffmpeg.runner import FFmpegRunner
+from ...common.enum import DelogoPosition
 
 from ..task.manager import task_manager
 from ..task.info import TaskInfo
@@ -164,6 +165,8 @@ class Merger(QObject):
         o_exists = Path(cwd, self.temp_output_file_name).exists()
 
         if v_exists and a_exists:
+            delogo_box, delogo_crf, delogo_preset = self._get_delogo_options(cwd, self.temp_video_file_name)
+
             merge_cmd = FFmpegCommand.merge_video_audio(
                 video_path = self.temp_video_file_name,
                 audio_path = self.temp_audio_file_name,
@@ -173,7 +176,10 @@ class Merger(QObject):
                 subtitle_list = self.check_embed_subtitles(),
                 # 此时 video_codec_id 已被解析阶段改写为实际下载到的编码（见 video_info.parse_info），
                 # 不是用户选的偏好，"自动"之类的取值不会出现在这里
-                hevc = self.task_info.Download.video_codec_id == video_codec_map["HEVC/H.265"]
+                hevc = self.task_info.Download.video_codec_id == video_codec_map["HEVC/H.265"],
+                delogo_box = delogo_box,
+                delogo_crf = delogo_crf,
+                delogo_preset = delogo_preset
             )
 
             self._run_merge_command(merge_cmd, cwd)
@@ -194,12 +200,22 @@ class Merger(QObject):
 
         self.add_file(lists_path)
 
+        # 分片合并的输入是 concat 清单，探测分辨率要用第一个分片本身
+        first_part = "video_{task_id}_0.{ext}".format(
+            task_id = self.task_info.Basic.task_id,
+            ext = self.task_info.File.video_file_ext
+        )
+        delogo_box, delogo_crf, delogo_preset = self._get_delogo_options(cwd, first_part)
+
         merge_cmd = FFmpegCommand.merge_video_parts(
             lists_path = lists_path,
             output_path = self.temp_output_file_name,
             cover_path = self.check_attach_cover(),
             chapter_path = self.check_attach_chapter(),
-            subtitle_list = self.check_embed_subtitles()
+            subtitle_list = self.check_embed_subtitles(),
+            delogo_box = delogo_box,
+            delogo_crf = delogo_crf,
+            delogo_preset = delogo_preset
         )
 
         self._run_merge_command(merge_cmd, cwd)
@@ -477,6 +493,46 @@ class Merger(QObject):
 
     def get_cwd(self):
         return Path(self.task_info.File.download_path, self.task_info.File.folder)
+
+    def _get_delogo_options(self, cwd: Path, video_file_name: str):
+        """
+        读取本任务的去水印选项并算出 delogo 框。
+
+        返回 (box, crf, preset)：未开启时 box 为 None，合并命令沿用流拷贝。
+        四角定位依赖分辨率，探测失败就放弃本次去水印（记日志，不阻断下载）；
+        custom 模式用绝对坐标，不受分辨率探测影响。
+        """
+        if not resolve(self.task_info, "delogo_enabled"):
+            return None, 23, "veryfast"
+
+        try:
+            position = DelogoPosition(resolve(self.task_info, "delogo_position"))
+        except ValueError:
+            position = DelogoPosition.TOP_LEFT
+
+        width = int(resolve(self.task_info, "delogo_width"))
+        height = int(resolve(self.task_info, "delogo_height"))
+        offset_x = int(resolve(self.task_info, "delogo_offset_x"))
+        offset_y = int(resolve(self.task_info, "delogo_offset_y"))
+        custom_x = int(resolve(self.task_info, "delogo_custom_x"))
+        custom_y = int(resolve(self.task_info, "delogo_custom_y"))
+        crf = int(resolve(self.task_info, "delogo_crf"))
+
+        video_size = None
+        if position != DelogoPosition.CUSTOM:
+            video_path = Path(cwd, video_file_name)
+            video_size = probe_video_size(str(video_path), cwd = cwd)
+            if video_size is None:
+                logger.warning("无法探测 %s 的分辨率，跳过本次去水印", video_file_name)
+                return None, crf, "veryfast"
+
+        box = resolve_delogo_box(position, width, height, offset_x, offset_y, custom_x, custom_y, video_size)
+
+        if box is None:
+            logger.warning("去水印框超出画面范围，跳过本次去水印")
+            return None, crf, "veryfast"
+
+        return box, crf, "veryfast"
 
     def add_file(self, *args: str, clear = False):
         if clear:

@@ -3,7 +3,7 @@ from .card import (
     ChapterSettingCard, MetadataSettingCard, NumberSettingCard, CDNSettingCard, ProxySettingCard, FFmpegSettingCard,
     DownloadFormatCard, ParsingSettingCard, WindowBehaviorSettingCard, DownloadHandlingSettingCard,
     DownloadConcurrencySettingCard, PersonalizationCard,
-    CheckUpdateSettingCard, OtherAdvancedSettingCard, MCPSettingCard, MediaOptionsCard
+    CheckUpdateSettingCard, OtherAdvancedSettingCard, MCPSettingCard, MediaOptionsCard, DelogoSettingCard
 )
 from .group import FontGroup, BorderGroup, ColorGroup, MarginGroup, AlignmentGroup, AdvancedGroup, ResolutionGroup
 from .widget import (
