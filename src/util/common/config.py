@@ -371,6 +371,7 @@ class APPConfig(QConfig):
 
     # Download
     download_path = ConfigItem("Download", "download_path", QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DownloadLocation))
+    collector_path = ConfigItem("Collector", "output_path", "")
     download_thread = RangeConfigItem("Download", "download_thread", 4, RangeValidator(1, 10))
     download_parallel = RangeConfigItem("Download", "download_parallel", 1, RangeValidator(1, 10))
     # 同时运行的 FFmpeg 合并/转换任务数（Issue #490）。默认且推荐保持 1：并行合并曾把机器

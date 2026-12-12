@@ -72,6 +72,12 @@ def _set_clipboard(iface, text: str):
     iface.clipboard.set_text(text)
 
 
+def test_collector_copy_does_not_start_a_parse(parse_interface):
+    _set_clipboard(parse_interface, "https://www.bilibili.com/video/BV1Yb1pzDE5g/")
+    parse_interface.clipboard.mimeData().setData("application/x-bili23-links", b"1")
+    assert parse_interface._parse_clipboard_url() is None
+
+
 # ---- 完整 URL：从句子中提取 ----
 
 def test_http_url_in_sentence(parse_interface):

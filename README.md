@@ -59,6 +59,26 @@
 | 🔒 **账号安全登录**| 支持快捷安全的**扫码登录**、**短信验证登录**与 **Cookie 登录**。 |
 | 📖 **完全开源免费**| 基于 **GPL-3.0** 协议发布，代码完全开源、无内购、无广告，拥抱社区共建。 |
 
+## 关键词采集
+
+在左侧「采集」页选择 B 站、快手或微博，输入关键词和条数，按需调整「仅横屏」与保存目录。使用 Chrome 的独立登录会话，出现提示时请在浏览器中扫码。横屏按视频显示宽高判断。优先选择明确标注无水印的搜索结果，保留片源已有的水印。
+
+采集默认保存到下载目录下的 `视频素材`。每批包含按编号对应的 MP4、`covers`、`videos.json` 和 `链接清单`。B 站的独立音轨自动合并到 MP4。可一键复制原帖链接，播放直链可能过期。
+
+采集需要 Chrome、FFmpeg 和 ffprobe。在项目根目录用 Python 3.11 或更高版本安装可选依赖。源码运行也可以直接在项目虚拟环境里执行 `python -m pip install -r requirements-collector.txt`。
+
+```sh
+# macOS / Linux
+python3 -m venv ~/.bili23/collector
+~/.bili23/collector/bin/python -m pip install -r requirements-collector.txt
+```
+
+```powershell
+# Windows PowerShell
+py -m venv "$env:USERPROFILE\.bili23\collector"
+& "$env:USERPROFILE\.bili23\collector\Scripts\python.exe" -m pip install -r requirements-collector.txt
+```
+
 ## 📥 下载地址
 
 当前提供两种下载方式，可按使用场景选择：

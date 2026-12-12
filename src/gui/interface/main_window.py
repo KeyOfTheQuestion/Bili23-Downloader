@@ -88,6 +88,14 @@ class MainWindow(MSFluentWindow):
         self.download_info_badge = InfoBadge.error("99+", parent = self, target = self.download_btn)
         self.download_info_badge.hide()
 
+        self.collector_btn = self.navigationInterface.addItem(
+            "CollectorInterface",
+            FluentIcon.VIDEO,
+            self.tr("Collect"),
+            selectable = True,
+            position = NavigationItemPosition.TOP
+        )
+
         self.favorite_btn = self.navigationInterface.addItem(
             "favorite",
             ExtendedFluentIcon.FAVORITE,
@@ -135,10 +143,14 @@ class MainWindow(MSFluentWindow):
         from gui.component.widget.flyout_popup import Flyout
 
         from .download import DownloadInterface
+        from .collector import CollectorInterface
 
         self.download_interface = DownloadInterface(self)
 
         self._addSubInterface(self.download_interface)
+
+        self.collector_interface = CollectorInterface(self)
+        self._addSubInterface(self.collector_interface)
 
         self.system_tray_icon = SystemTrayIcon(self)
         self.system_tray_icon.show()
@@ -193,6 +205,7 @@ class MainWindow(MSFluentWindow):
 
         self.parse_btn.clicked.connect(lambda: self.update_route_key("ParseInterface"))
         self.download_btn.clicked.connect(lambda: self.update_route_key("DownloadInterface"))
+        self.collector_btn.clicked.connect(lambda: self.update_route_key("CollectorInterface"))
         self.setting_btn.clicked.connect(lambda: self.update_route_key("SettingInterface"))
         self.setting_btn.clicked.connect(self.ensure_setting_interface)
 
@@ -241,6 +254,9 @@ class MainWindow(MSFluentWindow):
 
         # 隐藏窗口，给用户反馈正在关闭的状态，避免长时间无响应的感觉
         self.hide()
+
+        if hasattr(self, "collector_interface"):
+            self.collector_interface.worker.shutdown()
 
         # 先让后台工作真正停下来，再去等线程退出。分片线程阻塞在 socket 读上，
         # 不关掉会话的话，safe_quit 的等待预算会全部耗在读超时上

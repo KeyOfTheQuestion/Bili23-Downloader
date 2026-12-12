@@ -88,6 +88,13 @@
 
         <file>html/captcha.html</file>
 
+        <file>collector/collect.mjs</file>
+        <file>collector/runtime.mjs</file>
+        <file>collector/kuaishou.mjs</file>
+        <file>collector/weibo.mjs</file>
+        <file>collector/bilibili.mjs</file>
+        <file>collector/export.mjs</file>
+
         <file>i18n/bili23.zh_CN.qm</file>
         <file>i18n/bili23.zh_TW.qm</file>
 

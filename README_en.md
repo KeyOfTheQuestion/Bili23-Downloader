@@ -59,6 +59,26 @@
 | 🔒 **Secure Auth**| Supports quick and secure **QR Code Login**, **SMS Verification Login**, and **Cookie Login**. |
 | 📖 **Open Source & Free**| Released under the **GPL-3.0** License, fully open-source, no in-app purchases, no ads, embracing community contribution. |
 
+## Collect videos by keyword
+
+Open **Collect**, select Bilibili, Kuaishou or Weibo, and enter a keyword and count. The default filter checks the displayed aspect ratio. Chrome uses separate collector profiles and prompts for QR sign-in when needed. Results explicitly labelled watermark-free take priority. Existing watermarks are preserved.
+
+Each batch under `视频素材` in the download directory contains numbered MP4s, matching covers, `videos.json` and plain-text link lists. Separate Bilibili audio tracks are merged into MP4s. Use **Copy post links** for sharing source pages, as media URLs may expire.
+
+Install Chrome, FFmpeg and ffprobe. Run the following from the project root with Python 3.11 or later. For source builds you can also run `python -m pip install -r requirements-collector.txt` inside the project virtual environment.
+
+```sh
+# macOS / Linux
+python3 -m venv ~/.bili23/collector
+~/.bili23/collector/bin/python -m pip install -r requirements-collector.txt
+```
+
+```powershell
+# Windows PowerShell
+py -m venv "$env:USERPROFILE\.bili23\collector"
+& "$env:USERPROFILE\.bili23\collector\Scripts\python.exe" -m pip install -r requirements-collector.txt
+```
+
 ## 📥 Download
 
 Two download methods are available. Choose the one that fits your situation best:

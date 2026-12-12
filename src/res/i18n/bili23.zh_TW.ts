@@ -2873,6 +2873,10 @@ Only consider a higher value if the download folder is on a fast SSD and your co
 <context>
     <name>MainWindow</name>
     <message>
+        <source>Collect</source>
+        <translation>採集</translation>
+    </message>
+    <message>
         <location filename="../../gui/interface/main_window.py" line="63"/>
         <source>Parser</source>
         <translation>解析</translation>
@@ -5951,6 +5955,149 @@ Under no circumstances shall the developer be liable for any direct, indirect, i
         <location filename="../../gui/component/setting/card.py" line="758"/>
         <source>Choose the action when closing the main window</source>
         <translation>選擇關閉主視窗時的操作</translation>
+    </message>
+</context>
+<context>
+    <name>CollectorInterface</name>
+    <message>
+        <source>Collect videos</source>
+        <translation>影片採集</translation>
+    </message>
+    <message>
+        <source>Bilibili</source>
+        <translation>B 站</translation>
+    </message>
+    <message>
+        <source>Kuaishou</source>
+        <translation>快手</translation>
+    </message>
+    <message>
+        <source>Weibo</source>
+        <translation>微博</translation>
+    </message>
+    <message>
+        <source>Enter a keyword</source>
+        <translation>輸入搜尋關鍵字</translation>
+    </message>
+    <message>
+        <source>Landscape only</source>
+        <translation>僅橫向影片</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>開始採集</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>停止採集</translation>
+    </message>
+    <message>
+        <source>Count</source>
+        <translation>數量</translation>
+    </message>
+    <message>
+        <source>Choose folder</source>
+        <translation>選擇資料夾</translation>
+    </message>
+    <message>
+        <source>Save to</source>
+        <translation>儲存至</translation>
+    </message>
+    <message>
+        <source>Each batch includes numbered MP4s, covers, metadata and link lists.</source>
+        <translation>每批依編號儲存 MP4、封面、作品資訊和連結清單。</translation>
+    </message>
+    <message>
+        <source>No.</source>
+        <translation>編號</translation>
+    </message>
+    <message>
+        <source>Title</source>
+        <translation>標題</translation>
+    </message>
+    <message>
+        <source>Cover</source>
+        <translation>封面</translation>
+    </message>
+    <message>
+        <source>Copy post links</source>
+        <translation>複製原文連結</translation>
+    </message>
+    <message>
+        <source>Open link lists</source>
+        <translation>開啟連結清單</translation>
+    </message>
+    <message>
+        <source>Open batch</source>
+        <translation>開啟批次資料夾</translation>
+    </message>
+    <message>
+        <source>Choose a writable folder.</source>
+        <translation>請選擇可寫入的資料夾。</translation>
+    </message>
+    <message>
+        <source>Searching {platform}…</source>
+        <translation>正在搜尋{platform}…</translation>
+    </message>
+    <message>
+        <source>Stopping…</source>
+        <translation>正在停止採集…</translation>
+    </message>
+    <message>
+        <source>Saved</source>
+        <translation>已儲存</translation>
+    </message>
+    <message>
+        <source>Failed</source>
+        <translation>失敗</translation>
+    </message>
+    <message>
+        <source>Saving {current} of {total}</source>
+        <translation>正在儲存 {current} / {total}</translation>
+    </message>
+    <message>
+        <source>Scan the QR code in Chrome with the {platform} app and confirm on your phone.</source>
+        <translation>請用手機上的{platform} App 掃描 Chrome 視窗中的 QR Code 並確認登入。</translation>
+    </message>
+    <message>
+        <source>Login required</source>
+        <translation>需要掃碼登入</translation>
+    </message>
+    <message>
+        <source>Found {current} of {total}</source>
+        <translation>已找到 {current} / {total} 部影片</translation>
+    </message>
+    <message>
+        <source>Saving the batch…</source>
+        <translation>正在儲存本批素材…</translation>
+    </message>
+    <message>
+        <source>Requested {total} · Saved {videos} MP4s and {covers} covers</source>
+        <translation>預計採集 {total} 部，已儲存 {videos} 個 MP4 和 {covers} 張封面</translation>
+    </message>
+    <message>
+        <source>Collection failed</source>
+        <translation>採集失敗</translation>
+    </message>
+    <message>
+        <source>Install the collector dependencies from requirements-collector.txt, then try again.</source>
+        <translation>請依專案說明安裝 requirements-collector.txt 中的採集依賴後重試。</translation>
+    </message>
+    <message>
+        <source>Collection stopped.</source>
+        <translation>已停止採集。</translation>
+    </message>
+    <message>
+        <source>The collector exited unexpectedly.</source>
+        <translation>採集程序意外結束。</translation>
+    </message>
+    <message>
+        <source>The batch folder is no longer available.</source>
+        <translation>批次資料夾已移動或刪除。</translation>
+    </message>
+    <message>
+        <source>Post links copied</source>
+        <translation>已複製原文連結</translation>
     </message>
 </context>
 </TS>

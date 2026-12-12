@@ -520,7 +520,8 @@ class ParseInterface(QFrame):
         # 在槽里抛出的异常会被 PySide 直接带崩进程，必须在这里挡住
         mime_data = self.clipboard.mimeData()
 
-        if mime_data is None or not mime_data.hasText():
+        # 从采集页批量复制的链接供用户粘贴，避免监控器自动解析第一条。
+        if mime_data is None or not mime_data.hasText() or mime_data.hasFormat("application/x-bili23-links"):
             return None
 
         text = self.clipboard.text()
